@@ -29,6 +29,7 @@
         <join operator="equal" value="scratchpad">
           join scratchpad_list_entries sle on sle.entry_id=cttl.id
               and sle.scratchpad_list_id in (#sample_id#)
+              and sle.deleted=false
         </join>
       </joins>
     </param>
@@ -62,7 +63,7 @@
   cttl.preferred_taxa_taxon_list_id in (
     select cttl.preferred_taxa_taxon_list_id
     from cache_taxa_taxon_lists cttl
-    join scratchpad_list_entries sle on sle.entry_id=cttl.id
+    join scratchpad_list_entries sle on sle.entry_id=cttl.id and sle.deleted=false
     where sle.scratchpad_list_id in (#sample_id#)
     group by preferred_taxa_taxon_list_id
     having count(distinct sle.id)>1

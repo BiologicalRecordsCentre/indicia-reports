@@ -87,6 +87,7 @@
         <join operator="equal" value="scratchpad">
           join scratchpad_list_entries sle on sle.entry_id=cttl.id
               and sle.scratchpad_list_id in (#sample_id#)
+              and sle.deleted=false
         </join>
       </joins>
     </param>

@@ -4,7 +4,7 @@
     FROM scratchpad_lists s
     JOIN users u ON u.id=s.created_by_id
     JOIN people p ON p.id=u.person_id
-    LEFT JOIN scratchpad_list_entries e on e.scratchpad_list_id=s.id
+    LEFT JOIN scratchpad_list_entries e on e.scratchpad_list_id=s.id AND e.deleted=false
     LEFT JOIN cache_termlists_terms t ON t.id=s.scratchpad_type_id
     JOIN groups_users gu ON gu.user_id=s.created_by_id AND gu.group_id=#implicit_group_id# AND gu.deleted=false
     #joins#
