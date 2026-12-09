@@ -1,7 +1,6 @@
 <report
     title="Explore occurrences (standard filters)"
-    description="Based on report /library/occurrences/filterable_explore_list'.
-    Currently used in NPMS+ Mode, but could be used for standard mode My Samples/Samples admin pages too."
+    description="Based on report /library/occurrences/filterable_explore_list'. Currently used in NPMS+ Mode."
     featured="true"
 >
   <query website_filter_field="o.website_id" samples_id_field="o.sample_id"
@@ -11,6 +10,8 @@
   JOIN cache_occurrences_nonfunctional onf on onf.id=o.id
   JOIN cache_samples_nonfunctional snf on snf.id=o.sample_id
   JOIN cache_taxa_taxon_lists cttl on cttl.id=o.taxa_taxon_list_id
+  JOIN locations plot on plot.id = o.location_id
+  JOIN locations square on square.id = plot.parent_id
   LEFT JOIN index_websites_website_agreements canEdit on canEdit.from_website_id=o.website_id
     and canEdit.to_website_id in (#website_ids#) and canEdit.provide_for_editing=true
   #agreements_join#
@@ -57,7 +58,8 @@
     <column name='taxon_group' display='Taxon group' sql='cttl.taxon_group' datatype="text" />
     <column name='taxon_group_id' display='Taxon group ID' sql='o.taxon_group_id' visible='false' datatype="integer" />
     <column name='taxa_taxon_list_id' visible='false' sql='o.taxa_taxon_list_id' datatype="integer" />
-    <column name='location_name' display='Site name' sql='o.location_name' datatype="text" />
+    <column name='square' display='Square'  sql='square.name' datatype="text" />
+    <column name='location_name' display='Plot' sql='o.location_name' datatype="text" />
     <column name='entered_sref' display='Original grid ref' datatype="text" visible="false"
         sql="coalesce(regexp_replace(#sample_sref_field#, ',[^ ]', ', ', 'g'), snf.public_entered_sref, onf.output_sref)" />
     <column name="output_sref" sql="onf.output_sref" display="Grid ref" datatype="text" />
