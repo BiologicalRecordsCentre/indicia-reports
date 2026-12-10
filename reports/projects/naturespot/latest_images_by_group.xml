@@ -1,20 +1,15 @@
 <report
-    title="Latest images"
+    title="Latest images by group"
     description="Images for the latest images block."
 >
   <query>
     WITH filtered_occurrences AS (
       SELECT o.id, o.location_name, o.date_start, o.date_end, o.date_type, o.sample_id, o.taxa_taxon_list_id, o.updated_on
       FROM cache_occurrences_functional
-      JOIN locations l ON st_intersects(l.boundary_geom, o.public_geom)
-        AND l.name='#site_name#'
-        AND l.deleted=false
-      JOIN locations_websites lw on lw.location_id=l.id
-        AND lw.website_id=8
-        AND lw.deleted=false
       WHERE o.website_id=8
       AND o.record_status='V'
       AND 328967=ANY(o.location_ids)
+      AND o.group_id=#group_id#
     )
     SELECT #columns#
     FROM filtered_occurrences o
@@ -28,12 +23,13 @@
     WHERE o.website_id=8
     AND o.record_status='V'
     AND 328967=ANY(o.location_ids)
+    AND o.group_id=#group_id#
   </count_query>
   <order_bys>
     <order_by>o.updated_on DESC</order_by>
   </order_bys>
   <params>
-    <param name='site_name' display='Site Name' description='Exact name of the site' datatype='text' />
+    <param name='group_id' display='Group ID' description='ID of the group' datatype='integer' />
   </params>
   <columns>
     <column name="occurrence_id" sql="o.id" datatype="integer" />
