@@ -4,12 +4,12 @@
 >
   <query>
     WITH filtered_occurrences AS (
-      SELECT o.id, o.location_name, o.date_start, o.date_end, o.date_type, o.sample_id, o.taxa_taxon_list_id, o.updated_on
+      SELECT id, location_name, date_start, date_end, date_type, sample_id, taxa_taxon_list_id, updated_on
       FROM cache_occurrences_functional
-      WHERE o.website_id=8
-      AND o.record_status='V'
-      AND 328967=ANY(o.location_ids)
-      AND o.group_id=#group_id#
+      WHERE website_id=8
+      AND record_status='V'
+      AND 328967=ANY(location_ids)
+      AND group_id=#group_id#
     )
     SELECT #columns#
     FROM filtered_occurrences o
