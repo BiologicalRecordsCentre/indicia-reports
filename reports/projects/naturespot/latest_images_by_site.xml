@@ -1,0 +1,53 @@
+<report
+    title="Latest images"
+    description="Images for the latest images block."
+>
+  <query>
+    WITH filtered_occurrences AS (
+      SELECT o.id, o.location_name, o.date_start, o.date_end, o.date_type, o.sample_id, o.taxa_taxon_list_id, o.updated_on
+      FROM cache_occurrences_functional
+      JOIN locations l ON st_intersects(l.boundary_geom, o.public_geom)
+        AND l.name='#site_name#'
+        AND l.deleted=false
+      JOIN locations_websites lw on lw.location_id=l.id
+        AND lw.website_id=8
+        AND lw.deleted=false
+      WHERE o.website_id=8
+      AND o.record_status='V'
+      AND 328967=ANY(o.location_ids)
+    )
+    SELECT #columns#
+    FROM filtered_occurrences o
+    JOIN cache_taxa_taxon_lists cttl ON cttl.id = o.taxa_taxon_list_id
+    JOIN cache_samples_nonfunctional snf ON snf.id = o.sample_id
+    JOIN occurrence_media oi ON oi.occurrence_id = o.id and oi.deleted=false
+  </query>
+  <count_query>
+    SELECT #columns#
+    FROM cache_occurrences_functional o
+    WHERE o.website_id=8
+    AND o.record_status='V'
+    AND 328967=ANY(o.location_ids)
+  </count_query>
+  <order_bys>
+    <order_by>o.updated_on DESC</order_by>
+  </order_bys>
+  <params>
+    <param name='site_name' display='Site Name' description='Exact name of the site' datatype='text' />
+  </params>
+  <columns>
+    <column name="occurrence_id" sql="o.id" datatype="integer" />
+    <column name="common" sql="cttl.default_common_name" datatype="text" />
+    <column name="taxon" sql="cttl.preferred_taxon" datatype="text" />
+    <column name="recorder" sql="COALESCE(snf.attr_cms_username, snf.recorders)" datatype="text" />
+    <column name="site" sql="o.location_name" datatype="text" />
+    <column name="image_path" sql="oi.path" datatype="text" />
+    <column name='date_start' sql='o.date_start' visible='false' />
+    <column name='date_end' sql='o.date_end' visible='false' />
+    <column name='date_type' sql='o.date_type' visible='false' />
+    <column name='date' display='Date' datatype="date" />
+    <column name="external_key" sql="cttl.external_key" datatype="text" />
+    <column name="formatted_taxon" datatype="text"
+      sql="coalesce(cttl.default_common_name || '&lt;br/&gt;', '') || '&lt;em&gt;' || cttl.preferred_taxon || '&lt;/em&gt;'" />
+  </columns>
+</report>
