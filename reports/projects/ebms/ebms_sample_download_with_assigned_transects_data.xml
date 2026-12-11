@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report title="EBMS Sample Download With Assigned Transects Data" description="Lists saved samples.
+    Also downloads samples relating to the transects the user is assigned to.">
+  <query samples_id_field="parent.id" >
+    SELECT #columns#
+      FROM samples parent
+      JOIN cache_samples_nonfunctional csn on csn.id = parent.id
+      LEFT JOIN locations l ON parent.location_id=l.id
+      LEFT JOIN location_attribute_values lav ON 
+        l.id=lav.location_id
+        AND lav.deleted=false
+        AND lav.location_attribute_id=#alloc_id#
+      LEFT JOIN groups g on g.id = parent.group_id
+      #joins#
+      WHERE parent.deleted = false
+        AND parent.parent_id is null
+        AND (parent.created_by_id=#user_id# OR lav.int_value = #cms_user_id#)
+        AND parent.training = #training#
+      #filters#
+      #group_bys#
+      #order_by#
+  </query>
+  <order_bys>
+    <order_by>parent.id DESC</order_by>
+  </order_bys>
+  <params>
+    <param name="survey_list" display="Survey IDs" description="Comma separated list of survey IDs" >
+      <where>parent.survey_id in (#survey_list#)</where>
+    </param>
+    <param name="survey_id" display="Survey" description="Select the survey, or leave for all surveys" datatype="lookup"
+        population_call="direct:survey:id:title" default="">
+	    <where>parent.survey_id=#survey_id#</where>
+	  </param>
+    <param name="date_from" display="Date From" datatype="date">
+      <where>parent.date_end &gt;= CAST(COALESCE('#date_from#','1500-01-01') as date)</where>
+    </param>
+    <param name="date_to" display="Date To" datatype="date">
+      <where>parent.date_start &lt;= CAST(COALESCE('#date_to#','1500-01-01') as date)</where>
+    </param>
+    <param name = "user_id" display="Indicia User ID" description="Enter the Indicia ID of the user" datatype="int" />
+    <param name = 'cms_user_id' display='CMS User ID' description='Enter the CMS ID of the user' datatype='int' />
+    <param name = 'alloc_id' display='Location Attribute' description='Select the attribute used to allocation locations to the user' datatype='int' emptyvalue="0" default="0" />
+    <param name = "start_time_smp_attr_id" display="Start Time sample attr ID" description = "ID of the sample attribute that holds the start time." datatype="integer"/>
+    <param name = "end_time_smp_attr_id" display="End Time sample attr ID" description = "ID of the sample attribute that holds the end time." datatype="integer"/>
+    <param name = "sun_smp_attr_id" display="% Sun sample attr ID" description = "ID of the sample attribute that holds the % Sun value." datatype="integer"/>
+    <param name = "cloud_smp_attr_id" display="% Cloud sample attr ID" description = "ID of the sample attribute that holds the % Cloud value." datatype="integer"/>
+    <param name = "temp_smp_attr_id" display="Temp (Deg C) sample attr ID" description = "ID of the sample attribute that holds the Temp (Deg C) value." datatype="integer"/>
+    <param name = "wind_direction_smp_attr_id" display="Wind Direction sample attr ID" description = "ID of the sample attribute that holds the Wind Direction." datatype="integer"/>
+    <param name = "wind_speed_smp_attr_id" display="Wind Speed sample attr ID" description = "ID of the sample attribute that holds the Wind Speed." datatype="integer"/>
+  </params>
+  <columns>
+    <column name="sample_id" sql="parent.id" display="Transect Sample ID" datatype="int"/>
+    <column name='date_start' sql='parent.date_start' visible='false' />
+    <column name='date_end' sql='parent.date_end' visible='false' />
+    <column name='date_type' sql='parent.date_type' visible='false' />
+    <column name='date' display='Date' datatype="date" />
+    <column name="transect_id" sql="l.id" display="Transect ID" datatype="int"/>
+    <column name="transect_name" sql="l.name" display="Transect Name" datatype="text" />
+    <column name="project_id" sql="parent.group_id" display="Project ID" datatype="int"/>
+    <column name="project_name" sql="g.title" display="Project Name" datatype="text"/>
+    <column name="output_sref" sql="csn.output_sref" display="Output sref." datatype="text"/>
+    <column name="recorded_by" sql="parent.recorder_names" display="Recorded by" datatype="text"/>
+    <column name="start_time" sql="csn.attrs_json->>('#start_time_smp_attr_id#')" display="Start_Time" datatype="text"/>
+    <column name="end_time" sql="csn.attrs_json->>('#end_time_smp_attr_id#')" display="End_Time" datatype="text"/>
+    <column name="percent_sun" sql="csn.attrs_json->>('#sun_smp_attr_id#')" display="% Sun" datatype="int"/>
+    <column name="percent_cloud" sql="csn.attrs_json->>('#cloud_smp_attr_id#')" display="% Cloud" datatype="int"/>
+    <column name="temp_degrees_c" sql="csn.attrs_json->>('#temp_smp_attr_id#')" display="Temp (Deg C)" datatype="text"/>
+    <column name="wind_direction" sql="csn.attrs_json->>('#wind_direction_smp_attr_id#')" display="Wind Direction" datatype="text"/>
+    <column name="wind_speed" sql="csn.attrs_json->>('#wind_speed_smp_attr_id#')" display="Wind Speed" datatype="int"/>
+    <column name="comment" sql="parent.comment" display="Comments" datatype="text"/>
+  </columns>
+</report>
