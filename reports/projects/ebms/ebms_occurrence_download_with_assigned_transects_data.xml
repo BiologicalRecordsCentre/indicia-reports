@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report title="EBMS Occurrence Download With Assigned Transects Data" 
+    description="Lists saved occurrences. Also downloads occurrences relating to the transects the user is assigned tocc.">
+  <query samples_id_field="parent.id" samples2_id_field="child.id" >
+  SELECT #columns#
+  FROM samples parent
+    JOIN cache_samples_nonfunctional csn on csn.id = parent.id
+    LEFT JOIN locations l ON parent.location_id=l.id
+    LEFT JOIN location_attribute_values lav ON 
+      l.id=lav.location_id
+      AND lav.deleted=false
+      AND lav.location_attribute_id=#alloc_id#
+    LEFT JOIN groups g on g.id = parent.group_id
+    JOIN samples child ON child.parent_id=parent.id AND child.deleted=false
+      AND child.training = #training#
+    JOIN cache_samples_nonfunctional csn_child on csn_child.id = child.id
+    JOIN locations section ON child.location_id=section.id
+    JOIN occurrences occ ON occ.sample_id=child.id AND occ.deleted=false
+      AND occ.training = #training#
+    JOIN cache_occurrences_nonfunctional con on con.id = occ.id
+    JOIN cache_taxa_taxon_lists cttl ON cttl.id=occ.taxa_taxon_list_id
+  #joins#
+  WHERE parent.deleted = false
+    AND parent.parent_id is null
+    AND (parent.created_by_id=#user_id# OR lav.int_value = #cms_user_id#)
+    AND parent.training = #training#
+  #filters#
+  #group_bys#
+  #order_by#
+  </query>
+  <order_bys>
+    <order_by>occ.id DESC</order_by>
+  </order_bys>
+  <params>
+    <param name="survey_list" display="Survey IDs" description="Comma separated list of survey IDs" datatype="integer[]" default="" >
+      <where>child.survey_id in (#survey_list#)</where>
+    </param>
+    <param name="survey_id" display="Survey" description="Select the survey, or leave for all surveys" datatype="lookup" default="" 
+        population_call="direct:survey:id:title">
+      <where>child.survey_id=#survey_id#</where>
+    </param>
+ <param name="date_from" display="Date From" datatype="date">
+      <where>parent.date_end &gt;= CAST(COALESCE('#date_from#','1500-01-01') as date)</where>
+    </param>
+    <param name="date_to" display="Date To" datatype="date">
+      <where>parent.date_start &lt;= CAST(COALESCE('#date_to#','1500-01-01') as date)</where>
+    </param>
+    <param name = "user_id" display="Indicia User ID" description="Enter the Indicia ID of the user" datatype="int" />
+    <param name = 'cms_user_id' display='CMS User ID' description='Enter the CMS ID of the user' datatype='int' />
+    <param name = 'alloc_id' display='Location Attribute' description='Select the attribute used to allocation locations to the user' datatype='int' emptyvalue="0" default="0" />
+    <param name = "sun_smp_attr_id" display="% Sun sample attr ID" description = "ID of the sample attribute that holds the % Sun value." datatype="integer"/>
+    <param name = "cloud_smp_attr_id" display="% Cloud sample attr ID" description = "ID of the sample attribute that holds the % Cloud value." datatype="integer"/>
+    <param name = "reliability_smp_attr_id" display="Reliability sample attr ID" description = "ID of the sample attribute that holds the Reliability value." datatype="integer"/>
+    <param name = "abundance_occ_attr_id" display="Abundance occurrence attribute ID" description = "ID of the occurrence attribute that holds the abundance." datatype="integer"/>
+  </params>
+  <columns>
+    <column name="transect_sample_id" sql="parent.id" display="Transect Sample ID" datatype="int"/>
+    <column name="section_sample_id" sql="child.id" display="Section Sample ID" datatype="int"/>
+    <column name="transect_id" sql="parent.location_id" display="Transect ID" datatype="int"/>
+    <column name="occurrence_id" sql="occ.id" display="Occurrence ID" datatype="int"/>
+    <column name="section_name" sql="section.name" display="Section Name" datatype="text"/>
+    <column name='date_start' sql='parent.date_start' visible='false' />
+    <column name='date_end' sql='parent.date_end' visible='false' />
+    <column name='date_type' sql='parent.date_type' visible='false' />
+    <column name='date' display='Date' datatype="date" />
+    <column name="recorders" sql="rtrim(csn_child.recorders, ', ')" display="Recorders" datatype="text"/>
+    <column name="project_id" sql="parent.group_id" display="Project ID" datatype="int"/>
+    <column name="project_name" sql="g.title" display="Project Name" datatype="text"/>
+    <column name="species_name_entered" sql="cttl.taxon" display="Species Name (entered)" datatype="text"/>
+    <column name="preferred_species_name" sql="cttl.preferred_taxon" display="Preferred Species Name" datatype="text"/>
+    <column name="taxon_group" sql="cttl.taxon_group" display="Taxon Group" datatype="text"/>
+    <column name="walk_percent_sun" sql="csn.attrs_json->>('#sun_smp_attr_id#')" display="Walk % Sun" datatype="int"/>
+    <column name="walk_percent_cloud" sql="csn.attrs_json->>('#cloud_smp_attr_id#')" display="Walk % Cloud" datatype="int"/>
+    <column name="section_percent_sun" sql="csn_child.attrs_json->>('#sun_smp_attr_id#')" display="Section % Sun" datatype="int"/>
+    <column name="section_percent_cloud" sql="csn_child.attrs_json->>('#cloud_smp_attr_id#')" display="Section % Cloud" datatype="int"/>
+    <column name="section_reliability" sql="csn_child.attrs_json->>('#reliability_smp_attr_id#')" display="Reliability" datatype="text"/>
+    <column name="abundance_count" sql="con.attrs_json->>('#abundance_occ_attr_id#')" display="Abundance count" datatype="int"/>
+    <column name="record_status" sql="occ.record_status" display="Record status" datatype="text"/>
+    <column name="record_substatus" sql="occ.record_substatus" display="Record substatus" datatype="text"/>
+    <column name="comments" sql="parent.comment" display="Comments" datatype="text"/>
+    <column name="occurrence_comment" sql="occ.comment" display="Occurrence comment" datatype="text"/>
+  </columns>
+</report>

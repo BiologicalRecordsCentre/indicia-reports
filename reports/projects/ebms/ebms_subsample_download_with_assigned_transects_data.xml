@@ -59,6 +59,7 @@
     <column name='date_end' sql='parent.date_end' visible='false' />
     <column name='date_type' sql='parent.date_type' visible='false' />
     <column name='date' display='Date' datatype="date" />
+    <column name="recorders" sql="rtrim(csn_child.recorders, ', ')" display="Recorders" datatype="text"/>
     <column name="project_id" sql="parent.group_id" display="Project ID" datatype="int"/>
     <column name="project_name" sql="g.title" display="Project Name" datatype="text"/>
     <column name="transect_id" sql="l.id" display="Transect ID" datatype="int"/>
