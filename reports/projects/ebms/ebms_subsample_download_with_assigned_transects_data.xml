@@ -52,6 +52,7 @@
     <param name = "temp_smp_attr_id" display="Temp (Deg C) sample attr ID" description = "ID of the sample attribute that holds the Temp (Deg C) value." datatype="integer"/>
     <param name = "wind_direction_smp_attr_id" display="Wind Direction sample attr ID" description = "ID of the sample attribute that holds the Wind Direction." datatype="integer"/>
     <param name = "wind_speed_smp_attr_id" display="Wind Speed sample attr ID" description = "ID of the sample attribute that holds the Wind Speed." datatype="integer"/>
+    <param name = "reliability_smp_attr_id" display="Reliability sample attr ID" description = "ID of the sample attribute that holds the Reliability." datatype="integer"/>
   </params>
   <columns>
     <column name="transect_sample_id" display="Transect Sample ID" datatype="int"/>
