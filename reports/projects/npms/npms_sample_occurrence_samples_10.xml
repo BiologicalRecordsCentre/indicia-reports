@@ -4,8 +4,7 @@
     IMPORTANT: Also used by the npms_sample_occurrence.php form in the submission code to work out if a
     survey 2 is required. If any parameters are changed, the npms_sample_occurrence code will need changing.">
   <query website_filter_field="" training_filter_field="csf.training">
-    SELECT * FROM
-    (SELECT #columns#
+    SELECT #columns#
       FROM users u
       JOIN person_attribute_values pav
         ON pav.person_id = u.person_id
@@ -61,7 +60,7 @@
       AND (csf.location_id=#plot_id# OR #plot_id#=0)
       -- must include minus sign because year_sort_order is always negative e.g. -2022 (because of the way it needs to work to get the year order right)
       AND (trim('#year_sort_order#')  = '' OR '-' || extract(year from csf.date_start) = '#year_sort_order#')
-      AND u.deleted=false) as sub
+      AND u.deleted=false
       #order_by#
   </query>
   <order_bys>
@@ -88,7 +87,7 @@
       description="A page to display as fallback if the correct survey cannot be determined when the input_form missing." datatype="text" />
   <columns>
     <column name='sample_id' sql='csf.id' display='ID' in_count="true" distincton="true" datatype="int" />
-    <column name='sample_1_id' sql="coalesce(case when savSurv1.int_value != 0 then savSurv1.int_value ELSE NULL END,csf.id)" display='ID' visible='false'/>
+    <column name='sample_1_id' sql="coalesce(case when savSurv1.int_value != 0 then savSurv1.int_value ELSE NULL END,csf.id)" display='ID' visible='false' distincton="true" />
     <column name='created_by_id' sql='csf.created_by_id' display='Created BY ID Sample' visible='false' />
     <column name='square' sql="square.name" display='Square' datatype="text"/>
     <column name='location_name'
