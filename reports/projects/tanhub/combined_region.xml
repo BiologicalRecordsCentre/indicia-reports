@@ -1,0 +1,92 @@
+<report
+    title="Combined reporting region for tanhub"
+    description="An on-demand union and its 2km OSGB DINTY squares; no locations are created."
+>
+  <query website_filter_field="lw.website_id">
+    WITH members AS (
+      SELECT DISTINCT ON (l.id)
+        l.id,
+        COALESCE(NULLIF(BTRIM(l.code), ''), l.id::text) AS code,
+        l.name,
+        t.term AS location_type,
+        ST_Transform(l.boundary_geom, 4326) AS geom_4326,
+        ST_Transform(l.boundary_geom, 27700) AS geom_27700
+      FROM locations l
+      JOIN cache_termlists_terms t ON t.id = l.location_type_id
+      LEFT JOIN locations_websites lw ON lw.location_id = l.id AND lw.deleted = false
+      WHERE l.deleted = false
+        AND COALESCE(NULLIF(BTRIM(l.code), ''), l.id::text) IN (#region_codes#)
+      ORDER BY l.id
+    ),
+    combined AS (
+      SELECT
+        json_agg(json_build_object(
+          'identifier', code, 'name', name, 'location_type', location_type,
+          'footprint_geometry', ST_AsText(geom_4326)
+        ) ORDER BY id)::text AS members,
+        ST_Union(geom_4326) AS geom_4326,
+        ST_Union(geom_27700) AS geom_27700
+      FROM members
+      HAVING bool_and(
+        geom_27700 IS NOT NULL AND NOT ST_IsEmpty(geom_27700) AND ST_IsValid(geom_27700)
+        AND ST_GeometryType(geom_27700) IN ('ST_Polygon', 'ST_MultiPolygon')
+      )
+    ),
+    candidates AS (
+      SELECT DISTINCT e AS west_e, n AS south_n
+      FROM combined c
+      CROSS JOIN LATERAL ST_Dump(c.geom_27700) AS part
+      CROSS JOIN LATERAL generate_series(
+        FLOOR(ST_XMin(part.geom) / 2000.0)::int * 2000,
+        CEIL(ST_XMax(part.geom) / 2000.0)::int * 2000 - 2000, 2000
+      ) AS e
+      CROSS JOIN LATERAL generate_series(
+        FLOOR(ST_YMin(part.geom) / 2000.0)::int * 2000,
+        CEIL(ST_YMax(part.geom) / 2000.0)::int * 2000 - 2000, 2000
+      ) AS n
+    ),
+    grid AS (
+      SELECT west_e + 1000 AS centre_easting, south_n + 1000 AS centre_northing,
+        ST_MakeEnvelope(west_e, south_n, west_e + 2000, south_n + 2000, 27700) AS geom_27700
+      FROM candidates
+    ),
+    results AS (
+      SELECT '' AS square, c.members, ST_AsText(c.geom_4326) AS footprint_geometry,
+        md5(c.members) AS revision,
+        NULL::integer AS centre_easting, NULL::integer AS centre_northing,
+        NULL::double precision AS centre_lon, NULL::double precision AS centre_lat,
+        NULL::boolean AS partial
+      FROM combined c
+      UNION ALL
+      SELECT convert_east_north_to_osgb(g.centre_easting, g.centre_northing, 2000),
+        NULL, NULL, md5(c.members), g.centre_easting, g.centre_northing,
+        ST_X(ST_Transform(ST_Centroid(g.geom_27700), 4326)),
+        ST_Y(ST_Transform(ST_Centroid(g.geom_27700), 4326)),
+        NOT ST_CoveredBy(g.geom_27700, c.geom_27700)
+      FROM combined c
+      JOIN grid g ON ST_Intersects(g.geom_27700, c.geom_27700)
+    )
+    SELECT #columns# FROM results r
+  </query>
+  <order_bys>
+    <order_by>r.square</order_by>
+  </order_bys>
+  <params>
+    <param name="region_codes"
+           display="Imported region identifiers"
+           datatype="text[]"
+           description="Warehouse location codes or fallback IDs, single quoted CSV." />
+  </params>
+  <columns>
+    <column name="square" sql="r.square" datatype="text" />
+    <column name="members" sql="r.members" datatype="text" />
+    <column name="footprint_geometry" sql="r.footprint_geometry" datatype="text" />
+    <column name="revision" sql="r.revision" datatype="text" />
+    <column name="total_rows" sql="COUNT(*) OVER ()" datatype="integer" />
+    <column name="centre_easting" sql="r.centre_easting" datatype="integer" />
+    <column name="centre_northing" sql="r.centre_northing" datatype="integer" />
+    <column name="centre_lon" sql="r.centre_lon" datatype="float" />
+    <column name="centre_lat" sql="r.centre_lat" datatype="float" />
+    <column name="partial" sql="r.partial" datatype="boolean" />
+  </columns>
+</report>
