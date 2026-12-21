@@ -13,9 +13,11 @@
         ST_Transform(l.boundary_geom, 27700) AS geom_27700
       FROM locations l
       JOIN cache_termlists_terms t ON t.id = l.location_type_id
+      JOIN unnest(ARRAY[#region_codes#]::text[], ARRAY[#location_types#]::text[]) AS requested(code, location_type)
+        ON requested.code = COALESCE(NULLIF(BTRIM(l.code), ''), l.id::text)
+        AND requested.location_type = t.term
       LEFT JOIN locations_websites lw ON lw.location_id = l.id AND lw.deleted = false
       WHERE l.deleted = false
-        AND COALESCE(NULLIF(BTRIM(l.code), ''), l.id::text) IN (#region_codes#)
       ORDER BY l.id
     ),
     combined AS (
@@ -76,6 +78,10 @@
            display="Imported region identifiers"
            datatype="text[]"
            description="Warehouse location codes or fallback IDs, single quoted CSV." />
+    <param name="location_types"
+           display="Imported region location types"
+           datatype="text[]"
+           description="Location type for each region code in the same order, single quoted CSV." />
   </params>
   <columns>
     <column name="square" sql="r.square" datatype="text" />
