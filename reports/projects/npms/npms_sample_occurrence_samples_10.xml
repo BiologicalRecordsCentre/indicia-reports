@@ -91,7 +91,7 @@
     <column name='created_by_id' sql='csf.created_by_id' display='Created BY ID Sample' visible='false' />
     <column name='square' sql="square.name" display='Square' datatype="text"/>
     <column name='location_name'
-    sql="
+    template="
     COALESCE(
         case 
         when savSurv1.int_value IS NULL AND csf_others_earlier_in_year_2.id IS NOT NULL AND lavPlotName.text_value IS null
